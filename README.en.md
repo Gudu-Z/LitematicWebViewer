@@ -23,7 +23,8 @@ Preview Minecraft `.litematic` / `.litematica` schematics—building blueprints 
 - Special blocks: bells, enchanting table books, conduits, animated end portals and gateways, waving banners, decorated pots with sherd patterns, chiseled bookshelves, copper golem statues and more.
 - Entities: minecarts, boats, cushions, sign text, player heads with actual skins and item frames.
 - Passengers: reads nested `Passengers` from schematics to display mobs riding minecarts, boats, bamboo rafts and cushions, including two boat passengers, baby passengers, seated poses and equipment.
-- 85 mob types with continuous effects, skeletal idle animations and states such as skins, wool, inflation and sitting; 40 support baby forms.
+- All 91 mob types in [Minecraft Java 26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4), including 43 with baby forms. The viewer supports continuous effects, skeletal idle animations and states such as skins, wool, inflation and sitting.
+- All 25 new blocks, including Ice Crystals, Icicles, Brittle Ice, Packed Ice Bricks, Snow Bricks, the Calcite sets and Chiseled Soulshale. Schematics and the catalog also support adult and baby Frostbites, Ice Balls and Sulfur Cubes containing Blue Ice.
 - Vanilla animated texture frame sequences and interpolation. Resource packs can override animations; for example, the included XK pack uses a single water frame.
 
 **Interaction**
@@ -319,7 +320,7 @@ npm install        # Install dependencies
 npm run setup      # Download the official client and extract textures/models; internet required
 ```
 
-> The default resource version is **26.3**. Setup downloads the complete `client.jar` and extracts the required assets. Run `node scripts/fetch-assets.mjs 1.21.1` to select another version; the model catalog and newer entity models still target 26.3.
+> The default resource version is **26.4**. Setup downloads the complete `client.jar` and extracts the required assets. Later runs verify and reuse the cached client. Run `node scripts/fetch-assets.mjs 1.21.1` to select another resource version. The catalog and newer entity models still target 26.4.
 
 ## 2. Start the viewer
 
@@ -377,25 +378,25 @@ The catalog supports All / Blocks / Mobs / Entities categories, Chinese or Engli
 
 Both the main viewer's **Display & controls** settings and the catalog include the “巨儒卫道士” fun toggle, disabled by default. It displays both crossed and separate arms on vindicators, evokers and illusioners. Each page remembers its own setting; changing it in the main viewer updates mobs in the current schematic immediately.
 
-Both settings panels also offer **Show entity hitboxes**, disabled by default and remembered separately. Following vanilla F3+B, white outlines show logical entity bounds, red shows eye height, blue shows look direction, and yellow shows riding positions. Dimensions use Minecraft 26.3 definitions and saved schematic state, including babies, slime sizes, pufferfish inflation, shulker opening, armor stands and boat passengers. Boxes remain aligned to world axes, independent of idle model animations.
+Both settings panels also offer **Show entity hitboxes**, disabled by default and remembered separately. Following vanilla F3+B, white outlines show logical entity bounds, red shows eye height, blue shows look direction, and yellow shows riding positions. Dimensions use Minecraft 26.4 definitions and saved schematic state, including babies, slime sizes, pufferfish inflation, shulker opening, armor stands and boat passengers. Boxes remain aligned to world axes, independent of idle model animations.
 
 The ender dragon also has eight green part boxes for its head, neck, body, wings and tail. Schematics do not save flight history, so these use stationary history samples; transient poses use saved state rather than replaying game physics. Developer checks: `node scripts/verify-entity-hitboxes.mjs`, and after building, `node scripts/verify-entity-hitboxes-browser.mjs` for the actual pages.
 
 ![Mob category in the catalog, with searchable cards and state inspection](docs/images/render-catalog.png)
 
-*Choose a category or search for a name, then open a card. The catalog covers 1,289 blocks grouped into 1,167 cards, 85 mob types and five entity groups: boats, minecarts, item frames, armor stands and cushions.*
+*Choose a category or search for a name, then open a card. The catalog groups 1,314 block resources (including legacy aliases and frame resources) into 1,192 cards. It also includes 91 mob types and six entity groups covering boats, minecarts, item frames, armor stands, cushions and Ice Balls. Geometry tests cover all 37,840 states of the 1,311 blocks registered in 26.4.*
 
 ### Switch states within a card
 
 | Object | Available variations |
 | --- | --- |
 | Mobs | Skins, colors, poses, continuous effects, and adult/baby forms where supported; for example normal/charged creepers or sitting kittens |
-| Blocks | Vanilla block states, including 505 waterloggable blocks and wall sides with none/low/tall connections; doors, beds and double plants display complete models by default |
+| Blocks | Vanilla block states, including 522 waterloggable blocks and wall sides with none/low/tall connections; doors, beds and double plants display complete models by default |
 | Related variants | Candle cakes grouped with cakes; wall signs, banners, heads, torches and coral fans grouped with their counterparts; cauldron contents and all potted plants grouped in their respective cards |
 | Boats and other entities | 22 wood/chest boat combinations, minecart types, 16 cushion colors and orientation, armor stand arms and more; armor stand arms are hidden by default |
 | Riding | Select a vehicle on mob cards, or passengers on ordinary minecart, boat/raft and cushion cards, including supported baby forms; ordinary boats support two passengers and chest boats one; item and item-frame views show only the item |
 | Equipment | Four armor slots, main/offhand, handedness, head items and elytra on supported mobs and armor stands; horse/wolf armor, saddles, llama carpets and happy ghast harnesses; compatible combinations of dyes, trims and enchantment glint |
-| Items and item frames | Change the view to inspect the corresponding item, spawn egg or framed item; item-frame cards can filter 1,658 items |
+| Items and item frames | Change the view to inspect the corresponding item, spawn egg or framed item; item-frame cards can filter 1,686 items |
 | Special effects | Still water/lava and eight flow directions, bell ringing, enchanting table books and conduit activation/eye states |
 
 ![A cat detail card set to baby age and a sitting pose](docs/images/render-detail.png)
@@ -407,9 +408,9 @@ Item, spawn egg and baby-form availability follows vanilla Minecraft. Invisible 
 <details>
 <summary>Developer notes: resources, rendering references and validation</summary>
 
-Block controls combine resource-pack model declarations with the [26.3 generated state report archived by mcmeta](https://github.com/misode/mcmeta/blob/26.3-summary/blocks/data.json). This includes 505 waterloggable blocks, legacy chain ID compatibility, and none/low/tall wall connections. Block meshes, fluids and special block entities share the main viewer's rendering paths. Invisible blocks such as air retain catalog entries explaining their appearance. The catalog demonstrates the current renderer's capabilities and remains subject to the visual limitations below.
+Block controls combine resource-pack model declarations with the [26.4 generated state report archived by mcmeta](https://github.com/misode/mcmeta/blob/26.4-summary/blocks/data.json). This includes 522 waterloggable blocks, legacy chain ID compatibility, and none/low/tall wall connections. Block meshes, fluids and special block entities share the main viewer's rendering paths. Invisible blocks such as air retain catalog entries explaining their appearance. The catalog demonstrates the current renderer's capabilities and remains subject to the visual limitations below.
 
-Names come from Minecraft 26.3's official `zh_cn.json` and `en_us.json`. Catalog settings are independent of the main viewer. Local packs are stored in IndexedDB and never uploaded. After updating the default resource version, run `node scripts/gen-inspection-data.mjs <version>` to regenerate the catalog, state reports and translations.
+Names come from Minecraft 26.4's official `zh_cn.json` and `en_us.json`. Catalog settings are independent of the main viewer. Local packs are stored in IndexedDB and never uploaded. To upgrade, update the version and client SHA-1 in `scripts/minecraft-version.mjs`, then run `npm run setup`, `node scripts/gen-block-names.mjs`, `node scripts/gen-inspection-data.mjs` and `node scripts/generate-entity-dimensions.mjs` in order to regenerate translations, catalog entries, block states, the mob registry and entity dimensions.
 
 Cushions follow 26.3's [CushionModel](https://mc-packet-reference.netlify.app/26.x/source/net/minecraft/client/model/object/cushion/cushionmodel/) and [CushionRenderer](https://mc-packet-reference.netlify.app/26.x/source/net/minecraft/client/renderer/entity/cushionrenderer/), reading entity NBT color and orientation. All 16 colors share one catalog card with four orientations and item/item-frame views. The schematic viewer uses the same implementation.
 
@@ -423,7 +424,7 @@ Special blocks reference 26.3's `BellModel`, `BannerRenderer`, `TheEndPortalRend
 
 ### Mob rendering reference notes
 
-Continuous effects and idle poses follow vanilla `EntityModel.setAngles`, keyframes and `FeatureRenderer`. The baseline is a [pinned 1.21.11 source mirror](https://github.com/duollectis/minecraft-decompiled-1.21.11/tree/b4cb28a04035b7a190aaf74d4b9ba5ed11095cbb/src/main/java/net/minecraft/client/render/entity), while retaining newer rabbit models and blaze rod layouts transcribed from the 26.3 client. Default textures are still 26.3; migration of all model differences between these versions is incomplete.
+Continuous effects and idle poses follow vanilla `EntityModel.setAngles`, keyframes and `FeatureRenderer`. The baseline is a [pinned 1.21.11 source mirror](https://github.com/duollectis/minecraft-decompiled-1.21.11/tree/b4cb28a04035b7a190aaf74d4b9ba5ed11095cbb/src/main/java/net/minecraft/client/render/entity), while retaining newer rabbit models and blaze rod layouts transcribed from the 26.3 client. Default textures are from 26.4; migration of all model differences between these versions is incomplete.
 
 | Area | Current implementation |
 | --- | --- |
@@ -453,9 +454,10 @@ node scripts/verify-equipment.mjs        # Equipment, NBT formats, baby/small mo
 node scripts/verify-breeze.mjs           # Wind geometry, UVs, transparency and scrolling
 node scripts/verify-shulker.mjs          # Shared shulker box geometry
 node scripts/verify-waxed-items.mjs      # XK's 60 waxed items, frame outlines and vanilla fallback
-node scripts/verify-render-inspection.mjs # Catalog/names, 626 entity states, multiblock states and geometry
+node scripts/verify-render-inspection.mjs # Catalog/names, 5,951 entity states, multiblock states and geometry
 node scripts/verify-cushion.mjs          # Colors, dimensions, UVs, orientation, NBT and item mapping
-node scripts/verify-special-rendering.mjs # Special blocks, grouping, flow, babies, items and languages
+node scripts/verify-special-rendering.mjs # Special blocks, grouping, flow, 43 baby forms, 1,260 items and languages
+node scripts/verify-release-coverage.mjs  # 26.4 registry, all block states, ice faces, icicles, Frostbites and Ice Balls
 npm run build
 ```
 
@@ -550,4 +552,4 @@ Choose the `https://lwv.loafing.club/` URL-prefix property or a verified `loafin
 
 **Libraries:** [Three.js](https://threejs.org/) for 3D rendering, [JSZip](https://stuk.github.io/jszip/) for resource-pack decompression, and [Vite](https://vite.dev/) for builds.
 
-**Game assets:** default textures and models are extracted from the official Minecraft `client.jar`, downloaded by `npm run setup` (26.3 by default).
+**Game assets:** default textures and models are extracted from the official Minecraft `client.jar`, downloaded by `npm run setup` (26.4 by default).

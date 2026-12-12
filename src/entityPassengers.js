@@ -8,12 +8,12 @@ const DEG = Math.PI / 180
 // https://mc-packet-reference.netlify.app/26.x/source/net/minecraft/world/entity/entitytypes/
 const RIDING_OFFSETS = {
   allay: .04, vex: .04, ghast: .5, happy_ghast: .5, phantom: -.125, giant: -3.75,
-  zombie: -.7, husk: -.7, drowned: -.7, zombie_villager: -.7,
+  zombie: -.7, husk: -.7, drowned: -.7, frostbite: -.7, zombie_villager: -.7,
   skeleton: -.7, stray: -.7, bogged: -.7, wither_skeleton: -.875,
   piglin: -.7, piglin_brute: -.7, zombified_piglin: -.7,
   evoker: -.6, vindicator: -.6, illusioner: -.6, pillager: -.6,
 }
-const BABY_OFFSETS = { zombie: -.1875, husk: -.1875, drowned: -.1875, zombie_villager: -.125, piglin: -.1875, zombified_piglin: -.1875 }
+const BABY_OFFSETS = { zombie: -.1875, husk: -.1875, drowned: -.1875, frostbite: -.1875, zombie_villager: -.125, piglin: -.1875, zombified_piglin: -.1875 }
 // AbstractBoat uses Animal (not all living entities) for the second-seat offset and sideways pose.
 const ANIMALS = new Set(['armadillo', 'axolotl', 'bee', 'camel', 'cat', 'chicken', 'cow', 'donkey', 'fox', 'frog', 'goat', 'happy_ghast', 'hoglin', 'horse', 'llama', 'mooshroom', 'mule', 'ocelot', 'panda', 'parrot', 'pig', 'polar_bear', 'rabbit', 'sheep', 'skeleton_horse', 'sniffer', 'strider', 'trader_llama', 'turtle', 'wolf', 'zombie_horse'])
 

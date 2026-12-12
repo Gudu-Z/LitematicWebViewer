@@ -5,7 +5,7 @@
 // 这些资源打包在 client.jar 内，脚本会下载 client.jar 并用 JSZip 解压所需文件。
 //
 // 用法：
-//   npm run setup                 # 下载默认版本（26.3，最新正式版）
+//   npm run setup                 # 下载项目默认版本
 //   node scripts/fetch-assets.mjs 1.21.1   # 指定其他版本
 //
 // 首次运行需要联网，下载完成后可离线使用。
@@ -13,14 +13,13 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import JSZip from 'jszip'
+import { MINECRAFT_VERSION, loadClient } from './minecraft-version.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = join(__dirname, '..')
-const version = process.argv[2] || '26.3'
+const version = process.argv[2] || MINECRAFT_VERSION
 const outDir = join(root, 'public', 'assets', 'minecraft')
 
-const VERSION_MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 const PREFIXES = [
   'assets/minecraft/textures/block/',
   'assets/minecraft/blockstates/',
@@ -44,22 +43,7 @@ const EXTRA_FILES = [
 async function main() {
   console.log(`[fetch-assets] 目标版本：${version}`)
 
-  const manifest = await (await fetch(VERSION_MANIFEST)).json()
-  const entry = manifest.versions.find((v) => v.id === version)
-  if (!entry) {
-    const recent = manifest.versions.slice(-8).map((v) => v.id).join(', ')
-    throw new Error(`找不到版本 ${version}。可用的近期版本：${recent}`)
-  }
-
-  const vj = await (await fetch(entry.url)).json()
-  const jarUrl = vj.downloads?.client?.url
-  if (!jarUrl) throw new Error('找不到 client.jar 下载地址')
-
-  console.log('[fetch-assets] 正在下载 client.jar …')
-  const jarBuf = await (await fetch(jarUrl)).arrayBuffer()
-  console.log(`[fetch-assets] client.jar 大小 ${(jarBuf.byteLength / 1024 / 1024).toFixed(1)} MB`)
-
-  const zip = await JSZip.loadAsync(jarBuf)
+  const zip = await loadClient(version)
   const entries = []
   zip.forEach((rel, file) => {
     if (file.dir) return
@@ -81,6 +65,11 @@ async function main() {
     }
   }
 
+  // 旧投影和图鉴仍使用 chain。新客户端只有 iron_chain，干净安装时也要提供别名。
+  const states = 'assets/minecraft/blockstates/'
+  if (!zip.file(states + 'chain.json') && zip.file(states + 'iron_chain.json')) {
+    await writeFile(join(outDir, 'blockstates', 'chain.json'), await zip.file(states + 'iron_chain.json').async('nodebuffer'))
+  }
   console.log(`[fetch-assets] 完成，共 ${done} 个文件 -> public/assets/minecraft/`)
 }
 

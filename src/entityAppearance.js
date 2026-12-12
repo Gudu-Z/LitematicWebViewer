@@ -47,6 +47,8 @@ export const MOB_TABLE = {
   bee: ['BeeEntityModel', 'entity/bee/bee'],
   zombie: ['Biped', 'entity/zombie/zombie'],
   husk: ['Biped', 'entity/zombie/husk', 1.0625],
+  // Frostbite uses the same separate left arm/leg UVs as the drowned.
+  frostbite: ['DrownedEntityModel', 'entity/zombie/frostbite', 1, ['entity/zombie/frostbite_outer_layer']],
   drowned: ['DrownedEntityModel', 'entity/zombie/drowned', 1, ['entity/zombie/drowned_outer_layer']],
   zombie_villager: ['ZombieVillagerEntityModel', 'entity/zombie_villager/zombie_villager'],
   skeleton: ['SkeletonEntityModel', 'entity/skeleton/skeleton'],
@@ -195,7 +197,7 @@ export function getMobAppearance(entity, id, data) {
   if (id === 'axolotl') texture = `entity/axolotl/axolotl_${choice(variant, ['lucy', 'wild', 'gold', 'cyan', 'blue'], 'wild')}`
   if (id === 'frog') texture = `entity/frog/frog_${choice(variant, ['temperate', 'warm', 'cold'])}`
   if (id === 'parrot') texture = `entity/parrot/parrot_${choice(variant, ['red_blue', 'blue', 'green', 'yellow_blue', 'grey'])}`
-  if (id === 'fox') texture = `entity/fox/${choice(n.Type ?? variant, ['red', 'snow']) === 'snow' ? 'snow_fox' : 'fox'}${n.Sleeping ? '_sleep' : ''}`
+  if (id === 'fox') texture = `entity/fox/fox${choice(n.Type ?? variant, ['red', 'snow']) === 'snow' ? '_snow' : ''}${n.Sleeping ? '_sleep' : ''}`
   if (id === 'rabbit') texture = 'entity/rabbit/rabbit_' + (customName(n) === 'Toast' ? 'toast' : n.RabbitType === 99 ? 'caerbannog' : choice(n.RabbitType ?? variant, ['brown', 'white', 'black', 'white_splotched', 'gold', 'salt']))
   if (id === 'cat') {
     const cat = choice(variant ?? n.CatType, ['tabby', 'black', 'red', 'siamese', 'british_shorthair', 'calico', 'persian', 'ragdoll', 'white', 'jellie', 'all_black'])
@@ -211,7 +213,8 @@ export function getMobAppearance(entity, id, data) {
   if (id === 'panda') {
     const gene = choice(n.MainGene, ['normal', 'lazy', 'worried', 'playful', 'brown', 'weak', 'aggressive'])
     const recessive = ['brown', 'weak'].includes(gene) && n.HiddenGene !== gene
-    texture = `entity/panda/${recessive || gene === 'normal' ? 'panda' : gene + '_panda'}`
+    // Adults use panda_<gene>, but their baby counterparts use <gene>_panda_baby.
+    if (!recessive && gene !== 'normal') texture = 'entity/panda/' + (isBaby(n) ? gene + '_panda' : 'panda_' + gene)
   }
   if (id === 'horse') {
     const packed = Number(n.Variant) || 0
@@ -298,7 +301,10 @@ export function getMobAppearance(entity, id, data) {
     const cracks = health < 0.25 ? 'high' : health < 0.5 ? 'medium' : health < 0.75 ? 'low' : null
     if (cracks) add('cracks', 'entity/iron_golem/iron_golem_crackiness_' + cracks)
   }
-  if (id === 'drowned') add('outer_layer', 'entity/zombie/drowned_outer_layer', dilateEntityModel(model, 0.25))
+  // FrostbiteOuterLayer is adult-only. The baby skin includes all details.
+  if (id === 'drowned' || (id === 'frostbite' && !isBaby(n))) {
+    add('outer_layer', entry[3][0], dilateEntityModel(model, 0.25))
+  }
   if (id === 'stray' || id === 'bogged') {
     const outer = dilateEntityModel(getModel('Biped'), id === 'stray' ? 0.25 : 0.2)
     outer.w = 64; outer.h = 32
@@ -331,7 +337,6 @@ export function getMobAppearance(entity, id, data) {
     state.babyModel = !!baby
     const babyTexture = key => {
       if (id === 'sniffer') return key
-      if (id === 'fox') key = key.replace('snow_fox', 'fox_snow')
       if (key.includes('/type/')) return key.replace('/type/', '/baby/')
       return key + '_baby'
     }

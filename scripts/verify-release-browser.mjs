@@ -5,11 +5,13 @@ import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { preview } from 'vite'
+import { MINECRAFT_VERSION } from './minecraft-version.mjs'
 
 const remote = process.argv.find(arg => arg.startsWith('--url='))?.slice(6)
 const server = remote ? null : await preview({ base: '/LitematicWebViewer/', preview: { host: '127.0.0.1', port: 5187, strictPort: true, open: false } })
 const base = remote || 'http://127.0.0.1:5187/LitematicWebViewer/'
-const profile = resolve('scripts/_ref/release-26.3-browser-profile')
+const prefix = 'scripts/_ref/release-' + MINECRAFT_VERSION + '-'
+const profile = resolve(prefix + 'browser-profile')
 await mkdir(profile, { recursive: true })
 await unlink(resolve(profile, 'DevToolsActivePort')).catch(() => {})
 const chrome = spawn(process.env.CHROME_PATH || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/usr/bin/chromium'), [
@@ -51,14 +53,14 @@ try {
     for (let i = 0; i < 200; i++) { if (await evaluate(expression)) return; await delay(100) }
     const state = await evaluate(`({message:document.getElementById('model-message')?.textContent,detail:document.getElementById('detail')?.open,failures:window.renderCheck?.failures})`)
     const screenshot = await send('Page.captureScreenshot', { format: 'png' })
-    await writeFile('scripts/_ref/release-26.3-browser-failure.png', Buffer.from(screenshot.data, 'base64'))
+    await writeFile(prefix + 'browser-failure.png', Buffer.from(screenshot.data, 'base64'))
     throw Error('Page timeout: ' + expression + ' ' + JSON.stringify({ state, errors }))
   }
   await send('Runtime.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: new URL('scripts/entity-preview.html', base).href })
   await until('window.ready === true')
-  assert.equal(await evaluate('renderCheck.catalog.filter(e => e.kind === "mob").length'), 90)
+  assert.equal(await evaluate('renderCheck.catalog.filter(e => e.kind === "mob").length'), 91)
   const ready = () => until('!!renderCheck.detailView && !/加载|Loading/i.test(document.getElementById("model-message").textContent)')
   async function open(kind, id) {
     await evaluate(`if(document.getElementById('detail').open) document.getElementById('close-detail').click()`)
@@ -97,7 +99,7 @@ try {
       return {meshes,invalid,textures,colors:colors.size,mob:group.userData.mobId,message:document.getElementById('model-message').textContent,failures:renderCheck.failures};
     })()`)
     const screenshot = await send('Page.captureScreenshot', { format: 'png' })
-    await writeFile(`scripts/_ref/release-26.3-${label}.png`, Buffer.from(screenshot.data, 'base64'))
+    await writeFile(prefix + label + '.png', Buffer.from(screenshot.data, 'base64'))
     assert.ok(result.meshes > 0 && result.textures > 0, label + ' textured geometry')
     assert.equal(result.invalid, 0, label + ' finite vertices/matrices')
     assert.ok(result.colors > minColors, label + ' rendered pixels, not a blank canvas: ' + JSON.stringify(result))
@@ -109,6 +111,21 @@ try {
     assert.equal(results.at(-1).mob, id)
   }
   await field('nbt.equipment.body', 'TNT'); await check('sulfur-tnt')
+  await field('nbt.equipment.body', '蓝冰|Blue Ice'); await check('sulfur-cold')
+  await open('mob', 'frostbite'); await check('frostbite')
+  assert.equal(results.at(-1).mob, 'frostbite')
+  await field('nbt.equipment.mainhand', '冰球|Ice Ball'); await check('frostbite-ice-ball')
+  await field('nbt.Age', 1); await check('frostbite-baby')
+  await open('mob', 'fox'); await field('nbt.Type', '雪狐|Snow'); await field('nbt.Sleeping', 1); await check('snow-fox-sleep')
+  await open('mob', 'panda'); await field('nbt.MainGene', '懒惰|Lazy'); await check('panda-lazy')
+  await field('nbt.Age', 1); await check('panda-lazy-baby')
+  await open('entity', 'ice_ball'); await check('ice-ball', 4)
+  await open('block', 'brittle_ice'); await field('age', '^3$'); await check('brittle-ice', 4)
+  await open('block', 'icicle'); await check('icicle-up', 4)
+  await field('vertical_direction', '^(下|Down)$'); await field('attached', '^(是|Yes)$'); await check('icicle-down', 4)
+  for (const id of ['ice_crystal', 'polished_calcite_brick_stairs', 'snow_brick_wall', 'packed_ice_brick_slab', 'chiseled_soulshale']) {
+    await open('block', id); await check(id, 4)
+  }
   await open('mob', 'nautilus'); await field('nbt.Age', 1); await check('nautilus-baby')
   await open('mob', 'zombie_nautilus'); await field('nbt.variant', 1); await check('nautilus-coral')
   await field('nbt.equipment.body', '钻石|Diamond'); await field('nbt.equipment.saddle', 1); await check('nautilus-armored')
@@ -126,8 +143,8 @@ try {
   // This flat, nearest-filtered icon has a deliberately small color palette.
   await ready(); await check('light-item', 4)
   assert.deepEqual(errors, [], 'No WebGL/JavaScript errors')
-  await writeFile('scripts/_ref/release-26.3-browser-results.json', JSON.stringify({ base, results, errors }, null, 2))
-  console.log('Browser 26.3 coverage passed:', results.length, 'rendered states')
+  await writeFile(prefix + 'browser-results.json', JSON.stringify({ base, results, errors }, null, 2))
+  console.log(`Browser ${MINECRAFT_VERSION} coverage passed:`, results.length, 'rendered states')
 } finally {
   socket?.close(); chrome.kill()
   await server?.httpServer.close()

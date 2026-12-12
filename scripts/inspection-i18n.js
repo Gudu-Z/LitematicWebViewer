@@ -90,6 +90,7 @@ const words = {
   '老手': 'Journeyman', '专家': 'Expert', '大师': 'Master', '蘑菇': 'Mushrooms', '保留': 'Present', '已剪除': 'Sheared',
   '原色': 'Undyed', '开合': 'Opening', '半开': 'Half open', '全开': 'Fully open', '吸附面': 'Attached face', '北墙': 'North wall', '南墙': 'South wall',
   '西墙': 'West wall', '东墙': 'East wall', '裂纹': 'Cracks', '轻度': 'Low', '中度': 'Medium', '重度': 'High',
+  '播放列表模式': 'Playlist mode', '尖端': 'Tip', '相连尖端': 'Merged tip', '锥台': 'Frustum', '中段': 'Middle', '基部': 'Base',
   '氧化程度': 'Oxidation', '未氧化': 'Unaffected', '斑驳': 'Exposed', '锈蚀': 'Weathered', '氧化': 'Oxidized',
 }
 const translatedNames = new Map(Object.entries(ZH_NAMES).filter(([key]) => EN_NAMES[key]).map(([key, value]) => [value, EN_NAMES[key]]))

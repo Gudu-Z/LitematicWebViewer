@@ -1727,7 +1727,7 @@ export class Renderer {
       const isRail = texKey.includes('rail')
       const texture = textures[index]
       if (texture) {
-        // 流体、玻璃、粘液/蜂蜜及模型声明的半透明面保留贴图 alpha。
+        // 流体、玻璃、冰、粘液/蜂蜜及模型声明的半透明面保留贴图 alpha。
         // 注意：水的贴图是灰度图（颜色由着色器染色），需用 color 染成蓝色
         // flatShading：方块每个面的 4 个顶点本就同法线，用几何导数算平直法线即可，
         // 省去法线数组（超大投影可省数百 MB 内存），光照效果一致。
@@ -1741,8 +1741,8 @@ export class Renderer {
           : isBubble
             // 气泡直径 0.3 格（原交叉面半径 0.15×2），sizeAttenuation 按距离透视缩放
             ? new THREE.PointsMaterial({ map: texture, transparent: true, opacity: 0.85, depthWrite: false, size: 0.3, sizeAttenuation: true })
-            : isRail
-              ? new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, side: THREE.DoubleSide })
+            : isRail || gKey.includes('|unlit')
+              ? new THREE.MeshBasicMaterial({ map: texture, alphaTest: translucent ? TRANSLUCENT_ALPHA_TEST : .5, transparent: translucent, side: isRail ? THREE.DoubleSide : THREE.FrontSide })
               : new THREE.MeshLambertMaterial({ map: texture, alphaTest: translucent ? TRANSLUCENT_ALPHA_TEST : .5, transparent: translucent, flatShading: true })
         // 红石粉线/点是灰度贴图，按强度染色（强度数字层 pXX 不染色）
         if (power !== null) {

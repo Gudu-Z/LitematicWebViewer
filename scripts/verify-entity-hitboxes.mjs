@@ -13,7 +13,7 @@ function size(id, nbt, expected) {
   expected.forEach((n, i) => near(b.max[i] - b.min[i], n, id + ' axis ' + i))
   return b
 }
-assert.equal(Object.keys(ENTITY_DIMENSIONS).length, 161)
+assert.equal(Object.keys(ENTITY_DIMENSIONS).length, 163)
 for (const id of Object.keys(MOB_TABLE)) assert.ok(getEntityHitbox(fixture(id)), id + ': dimensions missing')
 for (const [id, [w, h, eye]] of Object.entries(BABY_DIMENSIONS)) {
   const b = size(id, id === 'armor_stand' ? { Small: 1 } : { Age: -24000, IsBaby: 1 }, [w, h, w])
@@ -26,6 +26,9 @@ size('bamboo_chest_raft', {}, [1.375, .5625, 1.375])
 size('cushion', {}, [1, .25, 1])
 size('armor_stand', { Marker: 1, Small: 1 }, [0, 0, 0])
 size('zombie', { IsBaby: 1 }, [.49, .98, .49])
+near(size('frostbite', {}, [.6, 1.95, .6]).eyeHeight, 1.74)
+near(size('frostbite', { IsBaby: 1 }, [.49, .98, .49]).eyeHeight, .775)
+size('ice_ball', {}, [.25, .25, .25])
 size('horse', { Age: -1 }, [.9775390625, 1.12, .9775390625])
 size('rabbit', { Age: -1 }, [.24, .4, .24])
 size('slime', { Size: 3 }, [2.08, 2.08, 2.08])
@@ -121,4 +124,4 @@ for (const pos of [[7.25, 2.625, -3.125], [29999980.25, -12.375, -29999979.625]]
 }
 const hidden = await buildEntityMesh(fixture('armor_stand', { Invisible: 1 }), assets)
 setEntityHitboxesVisible(hidden, true); assert.equal(overlays(hidden).length, 0, 'F3+B skips invisible entities')
-console.log(`Entity hitboxes: ${Object.keys(MOB_TABLE).length} mobs, 43 baby dimensions, saved-state overrides and ${models} rotated/large-coordinate/passenger model cases passed.`)
+console.log(`Entity hitboxes: ${Object.keys(MOB_TABLE).length} mobs, ${Object.keys(BABY_DIMENSIONS).length} baby dimensions, saved-state overrides and ${models} rotated/large-coordinate/passenger model cases passed.`)

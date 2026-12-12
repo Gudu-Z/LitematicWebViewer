@@ -42,8 +42,9 @@ export function equipmentFields(entry, officialName, itemIds, fixture = null, va
   }
   if (ARMED_MOBS.has(id)) {
     if (!capabilities || capabilities.hands) field('nbt.LeftHanded', '惯用手', [[false, '右手'], [true, '左手']])
-    slot('mainhand', '主手', HAND_ITEMS)
-    slot('offhand', '副手', HAND_ITEMS)
+    const options = id === 'frostbite' ? ['ice_ball', ...HAND_ITEMS] : HAND_ITEMS
+    slot('mainhand', '主手', options)
+    slot('offhand', '副手', options)
   }
   if (SADDLED_MOBS.has(id) && (!capabilities || capabilities.saddle)) slot('saddle', '鞍具', ['saddle'])
   const type = BODY_EQUIPMENT[id]

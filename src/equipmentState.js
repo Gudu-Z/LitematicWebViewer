@@ -1,6 +1,6 @@
 import { EQUIPMENT_ITEMS } from './equipmentItemData.js'
 export { EQUIPMENT_ITEMS }
-export const HUMANOID_ARMOR = new Set(['armor_stand', 'zombie', 'husk', 'drowned', 'zombie_villager', 'giant', 'skeleton', 'stray', 'bogged', 'parched', 'wither_skeleton', 'piglin', 'piglin_brute', 'zombified_piglin'])
+export const HUMANOID_ARMOR = new Set(['armor_stand', 'zombie', 'husk', 'drowned', 'frostbite', 'zombie_villager', 'giant', 'skeleton', 'stray', 'bogged', 'parched', 'wither_skeleton', 'piglin', 'piglin_brute', 'zombified_piglin'])
 export const ARMED_MOBS = new Set([...HUMANOID_ARMOR, 'pillager', 'allay', 'vex'])
 export const HEAD_ITEMS = new Set([...HUMANOID_ARMOR, 'villager', 'wandering_trader'])
 export const SADDLED_MOBS = new Set(['pig', 'strider', 'horse', 'donkey', 'mule', 'skeleton_horse', 'zombie_horse', 'camel', 'camel_husk', 'nautilus', 'zombie_nautilus'])

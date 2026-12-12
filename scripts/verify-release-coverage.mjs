@@ -1,4 +1,4 @@
-// Independent 26.3 registry coverage, all block states, and previously missing render paths.
+// Independent 26.4 registry coverage, all block states, and previously missing render paths.
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { MOB_TABLE, getMobAppearance } from '../src/entityAppearance.js'
 import { buildEntityMesh, buildItemPreview } from '../src/entities.js'
 import { BlockModelResolver } from '../src/blocks.js'
+import { buildFaceGroups } from '../src/geometry.js'
 import { bakeModel } from '../src/modelBaker.js'
 import { movingPistonParts } from '../src/movingPistons.js'
 import { Renderer } from '../src/renderer.js'
@@ -13,9 +14,12 @@ import { BLOCK_STATES } from './inspection-block-states.js'
 import { CATALOG, entityFields } from './inspection-catalog.js'
 import { createBlockSampleData, buildInspectionModel, disposeInspectionModel } from './inspection-models.js'
 import { extractStatues } from '../src/schematicDetails.js'
+import { MINECRAFT_VERSION, CLIENT_SHA1 } from './minecraft-version.mjs'
 
-const release = JSON.parse(readFileSync(new URL('./minecraft-26.3-mobs.json', import.meta.url)))
-assert.equal(release.mobs.length, 90)
+const release = JSON.parse(readFileSync(new URL(`./minecraft-${MINECRAFT_VERSION}-mobs.json`, import.meta.url)))
+assert.equal(release.version, MINECRAFT_VERSION)
+assert.equal(release.clientSha1, CLIENT_SHA1)
+assert.equal(release.mobs.length, 91)
 assert.deepEqual(Object.keys(MOB_TABLE).sort(), [...release.mobs].sort(), 'Must cover the official mob registry, not just existing fixtures')
 assert.deepEqual(CATALOG.filter(e => e.kind === 'mob').map(e => e.id).sort(), [...release.mobs].sort())
 const root = new URL('../public/assets/minecraft/', import.meta.url), json = new Map(), textures = new Map(), shared = new Set()
@@ -64,9 +68,55 @@ for (const [id, [properties]] of Object.entries(BLOCK_STATES)) {
     states++
   }
 }
-assert.equal(Object.keys(BLOCK_STATES).length, 1286)
-assert.equal(states, 35723)
+assert.equal(Object.keys(BLOCK_STATES).length, 1311)
+assert.equal(states, 37840)
 for (const key of textureKeys) if (!key.startsWith('special/')) await assets.getTexture(key)
+
+// Icicle tips point down in the client models. Flipping a free tip uses Z,
+// whereas flipping one with a block-wide base uses X. Keep the UVs attached.
+const resolver = new BlockModelResolver(assets)
+for (const attached of ['false', 'true']) for (const thickness of BLOCK_STATES.icicle[0].thickness) {
+  const icicle = vertical_direction => resolver.resolve('minecraft:icicle', { attached, thickness, vertical_direction, waterlogged: 'false' })
+  const down = await icicle('down'), up = await icicle('up')
+  assert.equal(up.quads.some(q => q.texKey === 'block/icicle_top'), attached === 'true')
+  down.quads.forEach((q, i) => {
+    assert.deepEqual(up.quads[i].uvs, q.uvs)
+    q.verts.forEach(([x, y, z], j) => {
+      const expected = attached === 'true' ? [x, 1 - y, 1 - z] : [1 - x, 1 - y, z]
+      assert.ok(up.quads[i].verts[j].every((v, k) => Math.abs(v - expected[k]) < 1e-8), 'Inverted icicle ' + thickness)
+    })
+  })
+}
+const crystalDirections = { up: [1, 1], down: [1, 0], north: [2, 0], south: [2, 1], west: [0, 0], east: [0, 1] }
+for (const [facing, [axis, tip]] of Object.entries(crystalDirections)) {
+  const crystal = await resolver.resolve('minecraft:ice_crystal', { facing, waterlogged: 'false' })
+  for (const q of crystal.quads) q.verts.forEach((vertex, i) => {
+    assert.ok(Math.abs(vertex[axis] - (q.uvs[i][1] ? 1 - tip : tip)) < 1e-8, 'Crystal facing ' + facing)
+  })
+}
+const crystal = await buildInspectionModel(entry('ice_crystal'), assets)
+assert.ok(crystal.getObjectByProperty('isMesh', true).material.isMeshBasicMaterial, 'Ice crystal stays bright')
+dispose(crystal)
+async function block(id, properties = {}) {
+  const name = 'minecraft:' + id
+  return { name, properties, baked: await resolver.resolve(name, properties) }
+}
+const ice = [await block('ice'), await block('frosted_ice', { age: '1' })]
+for (const age of ['0', '1', '2', '3']) {
+  const stage = await block('brittle_ice', { age })
+  assert.ok(stage.baked.quads.every(q => q.texKey === 'block/brittle_ice_' + age))
+  ice.push(stage)
+}
+const pair = (a, b, filter) => buildFaceGroups([a, b], new Map([[0, 0], [1, 1]]),
+  { minX: 0, minY: 0, minZ: 0, width: 2, height: 1, depth: 1 }, null, filter)
+for (const a of ice) for (const b of ice) {
+  const { emitted, groups } = await pair(a, b)
+  assert.equal(emitted, 10, 'No internal faces across clear ice varieties or crack stages')
+  assert.ok([...groups.keys()].every(key => key.endsWith('|translucent')))
+}
+assert.equal((await pair(ice[0], ice[2], x => x === 0)).emitted, 6, 'Expose sliced ice')
+assert.equal((await pair(ice[2], await block('packed_ice'))).emitted, 11, 'Packed ice remains opaque')
+assert.ok((await pair(ice[2], await block('water', { level: '0' }))).groups.has('block/water_overlay'))
 
 // Reference calculation uses THREE's ZYX Euler matrix, including rescale of each basis column.
 // Includes legacy rotations so the hanging-sign fix cannot break resource-pack models.
@@ -162,9 +212,48 @@ assert.equal(builder.group.getObjectByName('moving-piston-block').position.x, -9
 signature(builder.group); dispose(builder.group)
 
 const mob = (id, nbt = {}) => ({ id: 'minecraft:' + id, pos: [0, 0, 0], rotation: [0, 0], nbt: { Health: 20, OnGround: 0, ...nbt } })
+const frostbite = getMobAppearance(mob('frostbite'), 'frostbite')
+for (const [part, u] of [['left_arm', 32], ['left_leg', 16]]) {
+  const cube = frostbite.model.parts[part].cuboids[0]
+  assert.deepEqual([cube.u, cube.v, cube.mirror], [u, 48, false])
+}
+assert.equal(frostbite.layers[0].texture, 'entity/zombie/frostbite_outer_layer')
+assert.deepEqual(frostbite.layers[0].model.parts.body.cuboids[0].dil, [.25, .25, .25])
+for (const IsBaby of [0, 1]) {
+  const equipment = { mainhand: { id: 'minecraft:ice_ball' }, chest: { id: 'minecraft:iron_chestplate' } }
+  const group = await buildEntityMesh(mob('frostbite', { IsBaby, equipment }), assets)
+  assert.equal(group.getObjectByName('body').material.map.name, 'entity/zombie/frostbite' + (IsBaby ? '_baby' : ''))
+  assert.equal(group.userData.appearance.layers.length, IsBaby ? 0 : 1)
+  assert.ok(group.getObjectByName('equipment_chest_0'))
+  assert.equal(group.getObjectByName('equipment_mainhand').getObjectByProperty('isMesh', true).material.map.name, 'item/ice_ball')
+  signature(group); dispose(group)
+}
+const ball = await buildEntityMesh({ id: 'minecraft:ice_ball', pos: [1, 2, 3], nbt: {}, rotation: [0, 0] }, assets)
+const camera = new THREE.PerspectiveCamera(), sprite = ball.getObjectByProperty('isMesh', true)
+camera.rotation.set(.25, 1.1, 0)
+ball.updateMatrixWorld(true)
+sprite.onBeforeRender(null, null, camera)
+assert.equal(sprite.material.map.name, 'item/ice_ball')
+assert.ok(ball.children[0].quaternion.equals(camera.quaternion))
+assert.deepEqual(ball.position.toArray(), [1, 2, 3])
+signature(ball); dispose(ball)
+const cold = await buildEntityMesh(mob('sulfur_cube', { equipment: { body: { id: 'minecraft:blue_ice' } } }), assets)
+assert.equal(cold.getObjectByName('sulfur_contained_block').getObjectByProperty('isMesh', true).material.map.name, 'block/blue_ice')
+dispose(cold)
+
 for (const age of [0, -24000]) {
   const cat = getMobAppearance(mob('cat', { Age: age, variant: 'all_black' }), 'cat')
   assert.equal(cat.texture, 'entity/cat/cat_all_black' + (age < 0 ? '_baby' : ''), 'Use the 26.3 black-cat path, without stale local aliases')
+  for (const Sleeping of [0, 1]) {
+    const fox = getMobAppearance(mob('fox', { Type: 'snow', Sleeping, Age: age }), 'fox')
+    assert.equal(fox.texture, 'entity/fox/fox_snow' + (Sleeping ? '_sleep' : '') + (age < 0 ? '_baby' : ''))
+    await assets.getTexture(fox.texture)
+  }
+  for (const gene of ['lazy', 'worried', 'playful', 'brown', 'weak', 'aggressive']) {
+    const panda = getMobAppearance(mob('panda', { MainGene: gene, HiddenGene: gene, Age: age }), 'panda')
+    assert.equal(panda.texture, 'entity/panda/' + (age < 0 ? gene + '_panda_baby' : 'panda_' + gene))
+    await assets.getTexture(panda.texture)
+  }
 }
 // Light has no models/item/light.json or textures/item/light.png in a clean 26.3 install.
 const lightAssets = { ...assets, async getJSON(path) {
@@ -211,4 +300,4 @@ for (const id of ['nautilus', 'zombie_nautilus']) {
   const fields = entityFields(CATALOG.find(e => e.kind === 'mob' && e.id === id))
   assert.ok(fields.find(f => f.path === 'nbt.equipment.body').options.some(o => o.value.id === 'minecraft:diamond_nautilus_armor'))
 }
-console.log(`26.3 覆盖回归通过：${release.mobs.length} 种官方生物、1,286 个方块的 ${states.toLocaleString('en-US')} 个状态、${quads} 个面；新生物/装备/幼体、告示牌旋转、雕像姿势、讲台书本、移动活塞。`)
+console.log(`${release.version} 覆盖回归通过，共 ${release.mobs.length} 种生物、${Object.keys(BLOCK_STATES).length.toLocaleString('en-US')} 个方块的 ${states.toLocaleString('en-US')} 个状态、${quads} 个面。已检查冰面剔除、冰锥与冰晶朝向、冻尸与冰球、装备与幼体、告示牌旋转、雕像姿势、讲台书本、移动活塞。`)

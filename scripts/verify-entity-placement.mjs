@@ -7,8 +7,9 @@ import * as THREE from 'three'
 import { buildEntityMesh } from '../src/entities.js'
 import { getEntityHitbox } from '../src/entityHitboxes.js'
 import { ENTITY_MODELS } from '../src/entityModelData.js'
+import { MINECRAFT_VERSION } from './minecraft-version.mjs'
 
-const ids = JSON.parse(readFileSync(new URL('./minecraft-26.3-mobs.json', import.meta.url))).mobs
+const ids = JSON.parse(readFileSync(new URL(`./minecraft-${MINECRAFT_VERSION}-mobs.json`, import.meta.url))).mobs
 const fixtures = JSON.parse(readFileSync(new URL('./entity-placement-fixtures.json', import.meta.url))).cases
 const root = 'public/assets/minecraft/', textures = new Map()
 const assets = {
@@ -119,4 +120,4 @@ for (const vehicle of ['oak_boat', 'minecart', 'cushion']) {
   for (const point of basis) near(new THREE.Vector3(...point).applyMatrix4(body.matrixWorld), new THREE.Vector3(...point).applyMatrix4(armor.matrixWorld), 'Equipped rider transform')
   dispose(group)
 }
-console.log(`Entity placement: ${defaults} default/scale cases across 89 mobs, ${fixtures.length} vanilla renderer fixtures, ${layers} layer frames; turtle eggs, scaled equipped riders and fixed logical anchors passed (dragon covered separately)`)
+console.log(`Entity placement: ${defaults} default/scale cases across ${ids.length - 1} mobs, ${fixtures.length} vanilla renderer fixtures, ${layers} layer frames; turtle eggs, scaled equipped riders and fixed logical anchors passed (dragon covered separately)`)

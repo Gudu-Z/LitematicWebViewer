@@ -6,7 +6,7 @@ export const BABY_MODEL_KEYS = {
   wolf: 'Wolf', cat: 'Feline', ocelot: 'Feline', fox: 'Fox', rabbit: 'Rabbit', horse: 'Horse', donkey: 'Donkey', mule: 'Donkey',
   skeleton_horse: 'Horse', zombie_horse: 'Horse', llama: 'Llama', trader_llama: 'Llama', turtle: 'Turtle', chicken: 'Chicken',
   axolotl: 'Axolotl', camel: 'Camel', armadillo: 'Armadillo', hoglin: 'Hoglin', zoglin: 'Hoglin', strider: 'Strider', bee: 'Bee',
-  zombie: 'Zombie', husk: 'Zombie', drowned: 'Zombie', zombie_villager: 'ZombieVillager', villager: 'Villager',
+  zombie: 'Zombie', husk: 'Zombie', drowned: 'Zombie', frostbite: 'Zombie', zombie_villager: 'ZombieVillager', villager: 'Villager',
   piglin: 'Piglin', zombified_piglin: 'Piglin', dolphin: 'Dolphin', squid: 'Squid', glow_squid: 'Squid',
 }
 export const BABY_MOBS = new Set([...Object.keys(BABY_MODEL_KEYS), 'sniffer', 'happy_ghast', 'nautilus', 'sulfur_cube'])

@@ -20,14 +20,13 @@ const FACE_DIRS = {
   south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0],
 }
 
-// 烘焙模型。variant 为 blockstate 里的 {x, y} 旋转角。
+// 烘焙模型。variant 为 blockstate 里的 {x, y, z} 旋转角。
 // texSize 为贴图尺寸（数字或 [u,v]），用于把 UV 像素坐标归一化；默认 16（常规方块贴图）。
 // 返回 { quads, fullCube }
 export function bakeModel(model, variant, texSize = 16) {
   const elements = model.elements
   const textures = model.textures || {}
-  const variantX = variant?.x || 0
-  const variantY = variant?.y || 0
+  const rotated = variant?.x || variant?.y || variant?.z
   const texU = Array.isArray(texSize) ? texSize[0] : texSize
   const texV = Array.isArray(texSize) ? texSize[1] : texSize
   const quads = []
@@ -63,7 +62,7 @@ export function bakeModel(model, variant, texSize = 16) {
       for (const c of corners) {
         let v = [c[0] ? to[0] : from[0], c[1] ? to[1] : from[1], c[2] ? to[2] : from[2]]
         if (rotateElement) v = rotateElement(v)
-        verts.push(v)
+        verts.push(rotated ? rotateVariant(v, variant, [8, 8, 8]) : v)
 
         const bu = c[3]
         const bv = c[4]
@@ -74,14 +73,11 @@ export function bakeModel(model, variant, texSize = 16) {
         uvs.push([(uv[0] + baseu * (uv[2] - uv[0])) / texU, (uv[1] + basev * (uv[3] - uv[1])) / texV])
       }
 
-      let finalVerts = verts
-      if (variantX || variantY) finalVerts = applyVariantRotation(verts, variantX, variantY)
-
       // 裁剪面：只按模型声明的 cullface 方向裁剪（无 cullface 的面永不裁剪）
       let cullface = null
       if (face.cullface && FACE_DIRS[face.cullface]) {
-        cullface = variantX || variantY
-          ? rotateDir(FACE_DIRS[face.cullface], variantX, variantY)
+        cullface = rotated
+          ? rotateVariant(FACE_DIRS[face.cullface], variant, [0, 0, 0]).map(Math.round)
           : FACE_DIRS[face.cullface]
       }
 
@@ -91,8 +87,8 @@ export function bakeModel(model, variant, texSize = 16) {
         tintIndex: Number.isInteger(face.tintindex) ? face.tintindex : -1,
         cullface,
         shade: element.shade !== false,
-        normal: computeNormal(finalVerts),
-        verts: finalVerts.map((v) => [v[0] / 16, v[1] / 16, v[2] / 16]),
+        normal: computeNormal(verts),
+        verts: verts.map((v) => [v[0] / 16, v[1] / 16, v[2] / 16]),
         uvs,
       })
     }
@@ -174,7 +170,7 @@ function elementTransform(rotation) {
 }
 
 // 绕指定轴旋转（标准右手系正角）。Minecraft 的“变体旋转”是顺时针，
-// 故在 applyVariantRotation / rotateDir 里取负角还原；元素旋转则直接使用模型给的角。
+// 变体在 rotateVariant 里取负角还原，元素旋转直接使用模型给的角。
 function rotateAround([x, y, z], axis, angleDeg, origin) {
   const a = (angleDeg * Math.PI) / 180
   const c = Math.cos(a)
@@ -199,22 +195,12 @@ function rotateAround([x, y, z], axis, angleDeg, origin) {
   return [rx + origin[0], ry + origin[1], rz + origin[2]]
 }
 
-// 旋转一个方向向量（无平移，绕原点），用于 cullface
-function rotateDir(dir, x, y) {
-  let d = dir
-  if (x) d = rotateAround(d, 'x', -x, [0, 0, 0])
-  if (y) d = rotateAround(d, 'y', -y, [0, 0, 0])
-  return d.map((v) => Math.round(v))
-}
-
-function applyVariantRotation(verts, x, y) {
-  const center = [8, 8, 8]
-  return verts.map((v) => {
-    let p = v
-    if (x) p = rotateAround(p, 'x', -x, center)
-    if (y) p = rotateAround(p, 'y', -y, center)
-    return p
-  })
+// Quadrant.fromXYZAngles：顶点绕方块中心旋转，裁剪方向绕原点旋转。
+function rotateVariant(point, { x, y, z }, origin) {
+  if (x) point = rotateAround(point, 'x', -x, origin)
+  if (y) point = rotateAround(point, 'y', -y, origin)
+  if (z) point = rotateAround(point, 'z', -z, origin)
+  return point
 }
 
 function computeNormal(verts) {

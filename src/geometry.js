@@ -30,9 +30,13 @@ export function isSkipBlock(name) {
   return SKIP_BLOCKS.has(shortName(name))
 }
 
+// 26.4 face_occluding_ice_blocks: different crack stages and ice types share
+// a boundary. Packed ice, blue ice and their brick variants stay opaque.
+const isClearIce = id => id === 'ice' || id === 'frosted_ice' || id === 'brittle_ice'
+
 export function isLayeredTranslucentBlock(name) {
   const n = shortName(name)
-  return n === 'slime_block' || n === 'honey_block' || n === 'glass' || n === 'glass_pane' || n === 'tinted_glass'
+  return isClearIce(n) || n === 'slime_block' || n === 'honey_block' || n === 'glass' || n === 'glass_pane' || n === 'tinted_glass'
     || n.endsWith('_stained_glass') || n.endsWith('_stained_glass_pane')
 }
 
@@ -46,7 +50,7 @@ export function isTranslucentQuad(name, quad) {
 // 含水时水要透出来，不能被 fullFaceMask 当实心面整体剔除（否则含水红树根完全不显示水）。
 export function isTransparent(name) {
   const n = shortName(name)
-  return n.endsWith('_leaves') || n.includes('glass') || n === 'ice' || n === 'water' || n === 'lava' || n === 'bubble_column'
+  return n.endsWith('_leaves') || n.includes('glass') || n === 'icicle' || n === 'water' || n === 'lava' || n === 'bubble_column'
     || n.endsWith('_grate') || n.endsWith('_bars') || n === 'chain' || n.endsWith('_chain') || n === 'tripwire'
     || n.endsWith('_roots') || isLayeredTranslucentBlock(n)
 }
@@ -57,7 +61,7 @@ function isOverlayBlock(name) {
   const n = shortName(name)
   return n.endsWith('_leaves')
     || n === 'glass' || n.endsWith('_stained_glass') || n === 'tinted_glass'
-    || n === 'ice' || n === 'frosted_ice'
+    || isClearIce(n)
     || n === 'slime_block' || n === 'honey_block'
 }
 
@@ -130,7 +134,9 @@ function faceCulled(blocks, occludes, hideSame, q, lx, lz, ly, gi, grid, visible
 // 非流体方块的贴图组 key：红石粉按信号强度细分，便于渲染时按强度上色。
 function faceKey(palette, gi, q) {
   // Keep the render layer separate from the sprite: packs can reuse or rename it.
-  if (isTranslucentQuad(palette[gi].name, q)) return q.texKey + '|translucent'
+  const name = palette[gi].name
+  if (name === 'minecraft:ice_crystal' || name === 'ice_crystal') return q.texKey + (q.forceTranslucent ? '|unlit|translucent' : '|unlit')
+  if (isTranslucentQuad(name, q)) return q.texKey + '|translucent'
   if (isRedstoneDustTex(q.texKey)) {
     return q.texKey + '|p' + (Number(palette[gi].properties?.power) || 0)
   }
@@ -502,8 +508,9 @@ async function buildFaceGroupsInternal(palette, blocks, bounds, onProgress, filt
     }
     // HalfTransparentBlock.skipRendering compares block types, not palette indices.
     if (sn.includes('glass') || sn.endsWith('_leaves') || isLayeredTranslucentBlock(sn)) {
-      if (!sameBlockGroups.has(sn)) sameBlockGroups.set(sn, i + 1)
-      hideSame[i] = sameBlockGroups.get(sn)
+      const group = isClearIce(sn) ? 'ice' : sn
+      if (!sameBlockGroups.has(group)) sameBlockGroups.set(group, i + 1)
+      hideSame[i] = sameBlockGroups.get(group)
     }
   }
 

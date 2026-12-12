@@ -1,7 +1,7 @@
 // 实体渲染：把 .litematica 里的实体转成 Three.js 网格。
 // 目前支持：item_frame / glow_item_frame（物品展示框）、*_minecart（矿车，含漏斗/箱子/熔炉/TNT）、
-// armor_stand（盔甲架）、*_boat（船，含箱船）、cushion（坐垫）、以及带 Health 的生物实体——用原版实体模型
-// + 真实皮肤贴图渲染（90 种，见 entityAppearance.js；模型数据在 entityModelData.js 等）。
+// armor_stand（盔甲架）、*_boat（船，含箱船）、cushion（坐垫）、ice_ball（冰球）及生物实体，用原版实体模型
+// + 真实皮肤贴图渲染（见 entityAppearance.js；模型数据在 entityModelData.js 等）。
 //
 // 物品展示框严格按原版 ItemFrameEntityRenderer 的变换复现（1.21.11）：
 //   - 实体 Pos = 附着方块中心 − facing × 15/32（新版展示框位置移到支撑方块内，实测 NBT 印证）
@@ -152,10 +152,35 @@ async function buildSingleEntityMesh(entity, assets, data) {
     return buildBoat(entity, id, assets)
   }
   if (id === 'cushion') return buildCushion(entity, assets)
+  if (id === 'ice_ball') return buildIceBall(entity, assets)
   if (MOB_TABLE[id] || (entity.nbt && 'Health' in entity.nbt)) {
     return buildMob(entity, id, assets, data) // 生物实体（猪/牛/羊/村民等）
   }
   return null
+}
+
+// ThrownItemRenderer uses the ground display transform facing the camera.
+// Rotate only the visual child so the saved position and hitbox stay fixed.
+async function buildIceBall(entity, assets) {
+  const item = entity.nbt?.Item
+  const model = await buildEquippedItem(item?.id ? item : { id: 'minecraft:ice_ball' }, assets, 'ground')
+  if (!model) return null
+  const root = new THREE.Group(), billboard = new THREE.Group()
+  root.position.fromArray(entity.pos)
+  root.add(billboard)
+  billboard.add(model)
+  model.traverse(mesh => {
+    if (!mesh.isMesh) return
+    const before = mesh.onBeforeRender
+    mesh.onBeforeRender = function (renderer, scene, camera, ...args) {
+      if (!billboard.quaternion.equals(camera.quaternion)) {
+        billboard.quaternion.copy(camera.quaternion)
+        billboard.updateMatrixWorld(true)
+      }
+      before.call(this, renderer, scene, camera, ...args)
+    }
+  })
+  return root
 }
 
 // 一个放在 XY 平面、法线 +z 的四边形，UV 用 MC 约定（v=0 在上，配合贴图 flipY=false）。

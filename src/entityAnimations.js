@@ -5,7 +5,8 @@ import { BABY_ANIMATIONS } from './babyAnimationData.js'
 import { RELEASE_ANIMATIONS } from './releaseModelData.js'
 import { readEquipment } from './equipmentState.js'
 const PI = Math.PI, DEG = PI / 180
-const BIPEDS = new Set(['zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged', 'parched', 'wither_skeleton', 'piglin', 'piglin_brute', 'zombified_piglin', 'giant', 'enderman'])
+const ZOMBIES = new Set(['zombie', 'husk', 'drowned', 'frostbite', 'zombie_villager', 'giant', 'zombified_piglin'])
+const BIPEDS = new Set([...ZOMBIES, 'skeleton', 'stray', 'bogged', 'parched', 'wither_skeleton', 'piglin', 'piglin_brute', 'enderman'])
 export const IDLE_ANIMATED_MOBS = new Set([...BIPEDS,
   'breeze', 'blaze', 'ghast', 'happy_ghast', 'phantom', 'bee', 'vex', 'allay', 'bat',
   'endermite', 'silverfish', 'cod', 'salmon', 'tropical_fish', 'pufferfish', 'tadpole',
@@ -69,7 +70,7 @@ export function applyIdlePose(parts, id, state, age) {
   }
   if (BIPEDS.has(id)) {
     const equipment = readEquipment(nbt)
-    const zombie = ['zombie', 'husk', 'drowned', 'zombie_villager', 'giant', 'zombified_piglin'].includes(id)
+    const zombie = ZOMBIES.has(id)
     const base = zombie ? -PI / 2.25 : 0
     for (const [side, sign] of [['right', 1], ['left', -1]]) {
       const held = equipment[(side === 'left') === !!nbt.LeftHanded ? 'mainhand' : 'offhand']

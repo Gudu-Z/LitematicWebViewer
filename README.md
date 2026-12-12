@@ -23,7 +23,8 @@
 - 特殊方块：钟、附魔台书本、潮涌核心、动态末地传送门 / 折跃门、飘动旗帜、陶罐（陶片图案）、雕文书架、铜傀儡雕像等
 - 实体渲染：矿车、船、坐垫、告示牌文字、玩家头颅（真实皮肤）、物品展示框
 - 乘客渲染：读取投影中嵌套的 `Passengers`，显示生物乘坐矿车、船 / 竹筏和坐垫；支持双人船、幼年乘客、乘坐姿势与装备联动
-- Minecraft 26.3 的 90 种生物：持续特效、骨骼待机动画，以及皮肤、羊毛、膨胀、坐姿等状态；其中 42 种支持幼年形态
+- 支持 [Minecraft Java 26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4) 的 91 种生物，其中 43 种有幼年形态。支持持续特效、骨骼待机动画，以及皮肤、羊毛、膨胀、坐姿等状态
+- 26.4 新增的 25 种方块包括冰晶、冰锥、脆冰、浮冰砖、雪砖、方解石系列和雕纹灵魂页岩。投影和图鉴还支持成年与幼年冻尸、冰球及吞入蓝冰的硫方怪
 - 支持鹦鹉螺及僵尸鹦鹉螺的鞍具/护甲、珊瑚变种、骆驼尸壳、焦骸和硫方怪的透明内外层及吞入方块
 - 方块状态包含悬挂式告示牌多轴旋转、铜傀儡雕像四种姿势、讲台书本，以及按方块实体 NBT 还原的移动活塞
 - 原版动画贴图帧表与插值；资源包可覆盖动画，例如内置 XK 的水贴图为单帧
@@ -325,7 +326,7 @@ npm install        # 安装依赖
 npm run setup      # 下载官方客户端并提取贴图/模型，需要联网
 ```
 
-> 默认资源版本为 **26.3**，首次运行会下载完整的 `client.jar` 并提取所需资源。也可以运行 `node scripts/fetch-assets.mjs 1.21.1` 指定其他版本；图鉴目录和新版实体模型仍以 26.3 为基准。
+> 默认资源版本为 **26.4**。首次运行会下载完整的 `client.jar` 并提取所需资源，后续会校验并复用本地缓存。可运行 `node scripts/fetch-assets.mjs 1.21.1` 指定其他资源版本，图鉴目录和新版实体模型仍以 26.4 为基准。
 
 ## 二、启动预览器
 
@@ -383,25 +384,25 @@ npm run dev
 
 主界面设置的“显示与操作”和模型图鉴设置中均有“巨儒卫道士”开关，默认关闭；开启后，卫道士、唤魔者和幻术师同时显示交叉手臂与独立双臂。两处分别记住开关状态，主界面切换后立即更新当前投影中的生物。
 
-两处设置均提供“显示实体碰撞箱”，默认关闭，分别记住开关状态。参照原版 F3+B：白框表示实体逻辑边界，红框表示视线高度，蓝线表示朝向，黄色表示乘坐位置。尺寸依据 Minecraft 26.3 的实体定义与投影保存的状态，包含幼年形态、史莱姆大小、河豚膨胀、潜影贝开合、盔甲架及船上乘客；碰撞箱保持世界坐标轴方向，不随模型的待机动画变形。
+两处设置均提供“显示实体碰撞箱”，默认关闭，分别记住开关状态。参照原版 F3+B：白框表示实体逻辑边界，红框表示视线高度，蓝线表示朝向，黄色表示乘坐位置。尺寸依据 Minecraft 26.4 的实体定义与投影保存的状态，包含幼年形态、史莱姆大小、河豚膨胀、潜影贝开合、盔甲架及船上乘客；碰撞箱保持世界坐标轴方向，不随模型的待机动画变形。
 
 末影龙另用绿色显示头、颈、身体、翅膀和尾部的 8 个分部碰撞箱。投影文件不保存飞行历史，这些分部按静止轨迹重建；瞬态姿势使用保存的状态，不重放游戏物理过程。开发验证：`node scripts/verify-entity-hitboxes.mjs`；构建后运行 `node scripts/verify-entity-hitboxes-browser.mjs` 检查实际页面。
 
 ![模型图鉴页的生物分类，可按名称搜索并点击卡片查看状态](docs/images/render-catalog.png)
 
-*先选分类或输入名称，再点击卡片。图鉴涵盖 1,289 个方块资源条目（合并为 1,167 张卡片，含历史别名和展示框资源）、90 种生物，以及船、矿车、展示框、盔甲架和坐垫五类实体。26.3 实际注册的 1,286 个方块共 35,723 个状态均有几何有效性回归检查。*
+*先选分类或输入名称，再点击卡片。图鉴涵盖 1,314 个方块资源条目（合并为 1,192 张卡片，含历史别名和展示框资源）、91 种生物，以及船、矿车、展示框、盔甲架、坐垫和冰球六类实体。26.4 实际注册的 1,311 个方块共 37,840 个状态均有几何有效性回归检查。*
 
 ### 在同一卡片中切换状态
 
 | 检查对象 | 可以切换的内容 |
 | --- | --- |
 | 生物 | 皮肤、颜色、姿态、持续特效，以及适用生物的成年 / 幼年形态，例如普通 / 闪电苦力怕、幼猫坐姿 |
-| 方块 | 原版方块状态，包括 505 种可含水方块、墙的“不显示 / 低 / 高”连接；门、床、双层植物默认完整显示 |
+| 方块 | 原版方块状态，包括 522 种可含水方块、墙的“不显示 / 低 / 高”连接；门、床、双层植物默认完整显示 |
 | 同类变种 | 蜡烛蛋糕归入蛋糕，挂墙告示牌 / 旗帜 / 头颅 / 火把 / 珊瑚扇归入对应卡片，炼药锅内容物和所有盆栽分别合并 |
 | 船与其他实体 | 22 种木材与箱船组合、矿车类型、16 色坐垫及朝向、盔甲架手臂等；盔甲架默认隐藏手臂 |
 | 生物乘坐 | 生物卡片可选择载具；普通矿车、船 / 竹筏和坐垫卡片可选择乘客及适用的幼年形态，普通船支持两位乘客，箱船支持一位；物品与展示框视图只显示物品本身 |
 | 装备 | 盔甲架和适用生物的四个盔甲槽、主副手、惯用手、头部物品与鞘翅；马铠、狼铠、鞍具、羊驼地毯及快乐恶魂挽具；可组合染色、盔甲纹饰与附魔光效 |
-| 物品与展示框 | 切换“查看方式”，检查对应物品、刷怪蛋或放入展示框后的样子；展示框卡片可筛选 1,658 种物品 |
+| 物品与展示框 | 切换“查看方式”，检查对应物品、刷怪蛋或放入展示框后的样子；展示框卡片可筛选 1,686 种物品 |
 | 特殊效果 | 水 / 岩浆的静止与八向流动、敲钟演示、附魔台翻书、潮涌核心激活与眼睛状态 |
 
 ![猫的详情卡片，右侧将年龄设为幼年、姿态设为坐下](docs/images/render-detail.png)
@@ -413,9 +414,9 @@ npm run dev
 <details>
 <summary>开发说明：资源来源、渲染对照与验证命令</summary>
 
-方块选项合并资源包模型声明与 [26.3 游戏生成的状态报告（mcmeta 归档）](https://github.com/misode/mcmeta/blob/26.3-summary/blocks/data.json)，包含 505 种可含水方块（另兼容旧版 chain ID）以及墙的“不显示 / 低 / 高”连接状态。方块网格、流体与特殊方块实体共用主预览器的渲染路径。空气等不可见方块保留目录项并标明原因；图鉴页显示的是当前渲染器的能力，仍受下文已知外观差异的限制。
+方块选项合并资源包模型声明与 [26.4 游戏生成的状态报告（mcmeta 归档）](https://github.com/misode/mcmeta/blob/26.4-summary/blocks/data.json)，包含 522 种可含水方块（另兼容旧版 chain ID）以及墙的“不显示 / 低 / 高”连接状态。方块网格、流体与特殊方块实体共用主预览器的渲染路径。空气等不可见方块保留目录项并标明原因；图鉴页显示的是当前渲染器的能力，仍受下文已知外观差异的限制。
 
-名称来自 Minecraft 26.3 官方 `zh_cn.json` 和 `en_us.json`。图鉴设置与主预览器独立；本地材质包通过 IndexedDB 保存，不上传服务器。更新默认资源版本后运行 `node scripts/gen-inspection-data.mjs <版本>`，重新生成目录、状态报告与官方译名。
+名称来自 Minecraft 26.4 官方 `zh_cn.json` 和 `en_us.json`。图鉴设置与主预览器独立，本地材质包通过 IndexedDB 保存，不上传服务器。升级时在 `scripts/minecraft-version.mjs` 更新版本和客户端 SHA-1，运行 `npm run setup` 后依次运行 `node scripts/gen-block-names.mjs`、`node scripts/gen-inspection-data.mjs` 和 `node scripts/generate-entity-dimensions.mjs`，重新生成译名、目录、方块状态、生物清单及实体尺寸。
 
 坐垫按 26.3 的 [CushionModel](https://mc-packet-reference.netlify.app/26.x/source/net/minecraft/client/model/object/cushion/cushionmodel/) 和 [CushionRenderer](https://mc-packet-reference.netlify.app/26.x/source/net/minecraft/client/renderer/entity/cushionrenderer/) 渲染，读取实体 NBT 的 `color` 与朝向。图鉴将 16 色坐垫合并为一张实体卡片，可切换颜色、四个朝向，以及对应的物品和展示框视图；投影主预览器使用同一渲染实现。
 
@@ -429,7 +430,7 @@ npm run dev
 
 ### 生物渲染对照记录
 
-持续特效和待机姿态按原版 `EntityModel.setAngles`、动画关键帧及 `FeatureRenderer` 实现。参考基线是 [1.21.11 源码镜像的固定版本](https://github.com/duollectis/minecraft-decompiled-1.21.11/tree/b4cb28a04035b7a190aaf74d4b9ba5ed11095cbb/src/main/java/net/minecraft/client/render/entity)，保留项目已经对照 26.3 客户端转录的新版兔子模型和烈焰人火棒布局。默认贴图仍为 26.3，尚未完成两个版本之间全部实体模型差异的迁移。
+持续特效和待机姿态按原版 `EntityModel.setAngles`、动画关键帧及 `FeatureRenderer` 实现。参考基线是 [1.21.11 源码镜像的固定版本](https://github.com/duollectis/minecraft-decompiled-1.21.11/tree/b4cb28a04035b7a190aaf74d4b9ba5ed11095cbb/src/main/java/net/minecraft/client/render/entity)，保留项目已经对照 26.3 客户端转录的新版兔子模型和烈焰人火棒布局。默认贴图为 26.4，尚未完成两个版本之间全部实体模型差异的迁移。
 
 | 对照项 | 当前处理 |
 | --- | --- |
@@ -459,10 +460,10 @@ node scripts/verify-equipment.mjs # 装备槽、新旧 NBT、幼年/小型模型
 node scripts/verify-breeze.mjs   # 风层几何、UV、透明排序与滚动
 node scripts/verify-shulker.mjs  # 共用潜影盒几何回归
 node scripts/verify-waxed-items.mjs  # XK 的 60 种涂蜡物品、展示框描边与原版回退
-node scripts/verify-render-inspection.mjs  # 目录与译名、626 个实体状态、多格组合、含水/墙、旗帜对齐和船桨
+node scripts/verify-render-inspection.mjs  # 目录与译名、5,951 个实体状态、多格组合、含水/墙、旗帜对齐和船桨
 node scripts/verify-cushion.mjs  # 坐垫 16 色、原版尺寸/UV/朝向、NBT 和物品映射
-node scripts/verify-special-rendering.mjs  # 特殊方块、分组、流向、42 种幼体及变种、1,233 个对应物品、中英文
-node scripts/verify-release-coverage.mjs   # 独立 26.3 生物清单、全部方块状态、旋转、雕像/书本/活塞、新生物及装备
+node scripts/verify-special-rendering.mjs  # 特殊方块、分组、流向、43 种幼体及变种、1,260 个对应物品、中英文
+node scripts/verify-release-coverage.mjs   # 独立 26.4 生物清单、全部方块状态、冰面剔除、冰锥朝向、冻尸与冰球
 node scripts/verify-release-browser.mjs    # build 后验证 19 个真实 WebGL 状态；--url=https://站点/ 可检查线上版本
 node scripts/verify-paged-blocks.mjs       # 无损方块页、流式数组、重叠区域与数据预算
 node scripts/verify-compact-faces.mjs      # 顶点/UV 逐位一致、大范围寻址与精确拾取
@@ -583,4 +584,4 @@ Search Console 应选择 `https://lwv.loafing.club/` 的网址前缀属性（或
 - [JSZip](https://stuk.github.io/jszip/) —— 资源包（.zip）解压
 - [Vite](https://vite.dev/) —— 构建工具
 
-**游戏资源**：默认贴图/模型取自 Minecraft 官方 `client.jar`，由 `npm run setup` 下载（默认 26.3）。
+**游戏资源**：默认贴图/模型取自 Minecraft 官方 `client.jar`，由 `npm run setup` 下载（默认 26.4）。

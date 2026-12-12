@@ -28,7 +28,7 @@ assert.equal(filterCatalog('all', '不可能存在的测试名称').length, 0)
 const wetResults = filterCatalog('all', '含水')
 assert.ok(wetResults.length > 0, '含水搜索应显示可含水方块')
 assert.deepEqual(filterCatalog('block', ' WATERLOGGED '), wetResults, '中英文搜索应返回相同方块')
-for (const id of ['oak_slab', 'oak_stairs', 'oak_sign', 'chain', 'iron_chain']) {
+for (const id of ['oak_slab', 'oak_stairs', 'oak_sign', 'chain', 'iron_chain', 'ice_crystal', 'icicle', 'snow_brick_wall']) {
   assert.ok(wetResults.some(r => r.entry.id === id), id + ' 应被含水搜索命中')
 }
 assert.equal(wetResults.some(r => r.entry.kind !== 'block' || ['stone', 'water', 'oak_door'].includes(r.entry.id)), false)
@@ -108,12 +108,16 @@ for (const [id, [properties]] of Object.entries(BLOCK_STATES)) {
     walls++
   }
 }
-assert.equal(waterlogged, 505)
-const wet = await buildInspectionModel(entryFor('oak_stairs'), assets, { waterlogged: 'true' })
-const dry = await buildInspectionModel(entryFor('oak_stairs'), assets, { waterlogged: 'false' })
+assert.equal(waterlogged, 522)
+assert.deepEqual(blockFields({}, 'jukebox').find(f => f.path === 'playlist_mode').options.map(o => o.value), ['false', 'true'])
 const hasWater = group => { let found = false; group.traverse(o => { if (o.material?.map?.name === 'block/water_still') found = true }); return found }
-assert.ok(hasWater(wet)); assert.equal(hasWater(dry), false)
-disposeInspectionModel(wet, shared); disposeInspectionModel(dry, shared)
+for (const id of ['oak_stairs', 'ice_crystal', 'icicle', 'snow_brick_wall']) {
+  for (const waterlogged of ['true', 'false']) {
+    const group = await buildInspectionModel(entryFor(id), assets, { attached: 'true', waterlogged })
+    assert.equal(hasWater(group), waterlogged === 'true', id + ' waterlogged=' + waterlogged)
+    disposeInspectionModel(group, shared)
+  }
+}
 
 for (const id of ['oak_door', 'iron_door', 'tall_seagrass', 'sunflower', 'pitcher_plant']) {
   const entry = entryFor(id), fields = await fieldsFor(entry, assets)
@@ -144,8 +148,10 @@ for (const id of entryFor('cake').variants) {
 for (const [facing, dx, dz] of [['north', 0, -1], ['south', 0, 1], ['west', -1, 0], ['east', 1, 0]]) {
   const data = await createBlockSampleData(entryFor('red_banner'), assets, { block: 'red_wall_banner', facing })
   assert.equal(data.banners[0].facing, facing)
-  const flagTexture = new THREE.Texture(), target = { bannersGroup: new THREE.Group(), clearBanners() {}, async _makeBannerTexture() { return flagTexture } }
-  await Renderer.prototype.renderBanners.call(target, data.banners, assets)
+  const flagTexture = new THREE.Texture(), target = Object.create(Renderer.prototype)
+  target.bannersGroup = new THREE.Group()
+  target._makeBannerTexture = async () => flagTexture
+  await target.renderBanners(data.banners, assets)
   target.bannersGroup.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(target.bannersGroup), flagCenter = box.getCenter(new THREE.Vector3())
   const bar = new THREE.Box3().setFromPoints(data.palette[0].baked.quads.flatMap(q => q.verts.map(v => new THREE.Vector3(...v))))

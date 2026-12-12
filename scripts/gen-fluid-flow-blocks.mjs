@@ -7,7 +7,7 @@
 // 才会继续往下查看是否有可流下的水。
 //
 // 用法：
-//   node scripts/gen-fluid-flow-blocks.mjs            # 下载默认版本 26.3 并生成
+//   node scripts/gen-fluid-flow-blocks.mjs            # 下载默认版本并生成
 //   node scripts/gen-fluid-flow-blocks.mjs 1.21.1     # 指定版本
 //   node scripts/gen-fluid-flow-blocks.mjs --jar <path>  # 使用本地 client.jar
 
@@ -15,28 +15,13 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import JSZip from 'jszip'
+import { MINECRAFT_VERSION, loadClient } from './minecraft-version.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = join(__dirname, '..')
 const outPath = join(root, 'src', 'fluidFlowBlocks.js')
 
-const VERSION_MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 const TAG_PREFIX = 'data/minecraft/tags/block/'
-
-async function loadJarByVersion(version) {
-  const manifest = await (await fetch(VERSION_MANIFEST)).json()
-  const entry = manifest.versions.find((v) => v.id === version)
-  if (!entry) {
-    const recent = manifest.versions.slice(-8).map((v) => v.id).join(', ')
-    throw new Error(`找不到版本 ${version}。可用的近期版本：${recent}`)
-  }
-  const vj = await (await fetch(entry.url)).json()
-  const jarUrl = vj.downloads?.client?.url
-  if (!jarUrl) throw new Error('找不到 client.jar 下载地址')
-  console.log(`[gen-fluid-flow-blocks] 下载 client.jar …`)
-  const buf = await (await fetch(jarUrl)).arrayBuffer()
-  return JSZip.loadAsync(buf)
-}
 
 // 递归展开一个标签为「短名」集合（去掉 minecraft: 前缀）。tagName 形如 "blocks_fluid_flow"。
 async function expandTag(zip, tagName, cache) {
@@ -68,8 +53,8 @@ async function main() {
     console.log(`[gen-fluid-flow-blocks] 读取本地 client.jar：${jarPath}`)
     zip = await JSZip.loadAsync(await readFile(jarPath))
   } else {
-    const version = args[0] || '26.3'
-    zip = await loadJarByVersion(version)
+    const version = args[0] || MINECRAFT_VERSION
+    zip = await loadClient(version)
   }
 
   const set = await expandTag(zip, 'blocks_fluid_flow', new Map())

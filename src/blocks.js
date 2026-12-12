@@ -498,7 +498,7 @@ export class BlockModelResolver {
         if (!info || !info.model) continue
         const model = await this.loadModel(info.model)
         if (!model) continue
-        quads.push(...bakeModel(model, { x: info.x, y: info.y }).quads)
+        quads.push(...bakeModel(model, info).quads)
       }
       if (!quads.length) return null
       return { quads, fullCube: false }
@@ -508,7 +508,7 @@ export class BlockModelResolver {
     if (!picked) return null
     const model = await this.loadModel(picked.model)
     if (!model) return null
-    return bakeModel(model, { x: picked.x, y: picked.y })
+    return bakeModel(model, picked)
   }
 
   async loadModel(modelPath) {
@@ -567,9 +567,8 @@ function pickModel(blockstates, properties) {
 function variantInfo(entry) {
   if (!entry) return null
   if (Array.isArray(entry)) entry = entry[0]
-  if (typeof entry === 'string') return { model: entry, x: 0, y: 0 }
-  if (!entry.model) return null
-  return { model: entry.model, x: entry.x || 0, y: entry.y || 0 }
+  if (typeof entry === 'string') return { model: entry }
+  return entry?.model ? entry : null
 }
 
 function matchWhen(when, props) {
